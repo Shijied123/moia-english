@@ -1,7 +1,7 @@
 // Run with: node worker/test.mjs   (or `node test.mjs` from this folder)
 // Uses a fake AI binding, so no Cloudflare account is needed.
 import assert from 'node:assert/strict';
-import worker, { raiseVolume, TOPICS, systemPrompt, cleanReply } from './src/index.js';
+import worker, { splitReply, raiseVolume, TOPICS, systemPrompt, cleanReply } from './src/index.js';
 
 const GOOD = 'https://shijied123.github.io';
 
@@ -69,7 +69,7 @@ test('empty messages -> teacher opens with a reply', async () => {
   const res = await worker.fetch(post({ topic: 'interview', messages: [] }), env);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('Access-Control-Allow-Origin'), GOOD);
-  assert.deepEqual(await res.json(), { reply: 'Hi!' });
+  assert.deepEqual(await res.json(), { reply: 'Hi!', speech: 'Hi!' });
   assert.equal(env.calls.length, 1);
   const { model, input } = env.calls[0];
   assert.match(model, /^@cf\//);
@@ -269,6 +269,29 @@ test('/speak uses the backup voice model once if the first one fails', async () 
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('X-Voice-Model'), 'eleven_flash_v2_5');
     assert.equal(seen.length, 2);
+  });
+});
+
+test('acting directions go to the voice and never to the student', () => {
+  assert.deepEqual(splitReply('[surprised] Oh, really? Twelve years! [curious] What was your favorite class?'), {
+    reply: 'Oh, really? Twelve years! What was your favorite class?',
+    speech: '[surprised] Oh, really? Twelve years! [curious] What was your favorite class?',
+  });
+  assert.equal(splitReply('[WARM] Hi! [explodes] How are you?').speech, '[warm] Hi! How are you?');
+  assert.ok(!/[\[\]]/.test(splitReply('[warm] Hi there. [cur').reply));
+  assert.deepEqual(splitReply('Hello. How are you?'), { reply: 'Hello. How are you?', speech: 'Hello. How are you?' });
+  assert.deepEqual(splitReply('[warm]'), { reply: '', speech: '' });
+});
+
+test('/chat returns both, and the backup voice never reads directions aloud', async () => {
+  const res = await worker.fetch(req('/chat', { body: { topic: 'school', messages: [] } }), fakeEnv({ response: '[warm] Hi! How are you?' }));
+  assert.deepEqual(await res.json(), { reply: 'Hi! How are you?', speech: '[warm] Hi! How are you?' });
+  const env = { ...fakeEnv(), ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'v', TTS_STABILITY: '0.3' };
+  await withFetch((c) => JSON.parse(c.body).model_id === 'eleven_v4_turbo' ? new Response('no', { status: 500 }) : new Response(new Uint8Array([0, 0])), async (seen) => {
+    await worker.fetch(req('/speak', { body: { text: '[warm] Hi!' } }), env);
+    assert.equal(JSON.parse(seen[0].body).text, '[warm] Hi!');
+    assert.equal(JSON.parse(seen[0].body).voice_settings.stability, 0.3);
+    assert.equal(JSON.parse(seen[1].body).text, 'Hi!');
   });
 });
 

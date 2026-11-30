@@ -23,6 +23,7 @@ const TOKEN_TIMEOUT_MS = 15000;
 const VIDEO_CONNECT_TIMEOUT_MS = 30000; // Simli retries on its own; give up after this and use the voice alone
 const AUDIO_UNLOCK_WAIT_MS = 400;       // how long to wait for the browser to allow sound
 const PCM_BYTES_PER_SECOND = 32000;     // PCM16, 16 kHz, mono
+const CAMERA_TURN = 3;                  // degrees of slow side-to-side camera drift in video mode
 const SIMLI_CHUNK_BYTES = 6000;         // must stay even (2 bytes per sample)
 const TALK_SAFETY_MS = 1500;            // extra time after the audio's length before "talking" ends by itself
 const VIDEO_MAX_MS = 10 * 60 * 1000;    // a Simli session lasts at most 10 minutes
@@ -134,6 +135,7 @@ const MOCK = {
     startedAt: 0,
     lastAudioEnd: 0,   // when the last audio sent to Simli finishes playing (for the idle limit)
     watchdog: null,
+    cameraTimer: null,
     talkTimer: null,   // set while the teacher is saying something we sent
     finishTimer: null, // stops the session after the last line of a finished conversation
     heardSpeaking: false,
@@ -228,7 +230,7 @@ const MOCK = {
 
   // entry.audio keeps the teacher's recorded voice for that line, so "Hear again" never asks /speak twice.
   function addLine(who, text) {
-    const entry = { text, trEl: null, cache: {}, failed: {}, pending: {}, audio: null };
+    const entry = { text, speech: '', trEl: null, cache: {}, failed: {}, pending: {}, audio: null };
     const li = document.createElement('li');
     li.className = `line ${who}`;
     const head = document.createElement('div');
@@ -502,7 +504,7 @@ const MOCK = {
     }
     if (!entry.audio) {
       try {
-        entry.audio = await fetchSpeech(entry.text);
+        entry.audio = await fetchSpeech(entry.speech || entry.text);
       } catch {
         if (token !== speakToken) return;
         // The server's voice failed: the browser's voice reads this line instead.
@@ -770,6 +772,7 @@ const MOCK = {
       if (p && p.catch) p.catch(noop);
     } catch { /* Simli plays it when it can */ }
     stopSpeaking(); // a voice-only line from while the video was off
+    startCamera(client);
     render();
     if (pendingEntry) {
       const entry = pendingEntry;
@@ -839,7 +842,30 @@ const MOCK = {
   }
 
   // Ends the video session so minutes stop counting. The conversation itself carries on (voice only).
+  // Simli's face has no head or body controls, so a still camera makes her look frozen.
+  // A slow, tiny camera drift (a bit closer while she listens) keeps the picture alive.
+  function startCamera(client) {
+    clearTimeout(sim.cameraTimer);
+    if (typeof client.setCamera !== 'function') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const between = (a, b) => a + Math.random() * (b - a);
+    const move = () => {
+      if (sim.client !== client || sim.state !== 'live') return;
+      const seconds = between(2.5, 4.5);
+      try {
+        client.setCamera({
+          orbit_y_off: between(-CAMERA_TURN, CAMERA_TURN),
+          orbit_x_off: between(-CAMERA_TURN / 3, CAMERA_TURN / 3),
+          zoom: between(1, 1.03) + (listening ? 0.03 : 0),
+        }, { lerpSeconds: seconds });
+      } catch { return; /* she keeps talking without it */ }
+      sim.cameraTimer = setTimeout(move, seconds * 1000 + between(0, 900));
+    };
+    move();
+  }
+
   function endVideo(showNote) {
+    clearTimeout(sim.cameraTimer);
     const client = sim.client;
     const wasTalking = !!sim.talkTimer;
     sim.client = null;
@@ -1031,7 +1057,11 @@ const MOCK = {
     }
     let data = null;
     try { data = await res.json(); } catch { /* not JSON */ }
-    if (res.ok && data && typeof data.reply === 'string' && data.reply.trim()) return data.reply.trim();
+    if (res.ok && data && typeof data.reply === 'string' && data.reply.trim()) {
+      // speech is the same line with acting directions for her voice. Students only see reply.
+      const speech = typeof data.speech === 'string' ? data.speech.trim() : '';
+      return { reply: data.reply.trim(), speech };
+    }
     throw new Error((data && typeof data.error === 'string' && data.error) || t('network_error'));
   }
 
@@ -1041,7 +1071,7 @@ const MOCK = {
     const reply = userCount === 0
       ? (typeof set.opening === 'function' ? set.opening(topic.name) : set.opening)
       : set.replies[(userCount - 1) % set.replies.length];
-    return new Promise(resolve => setTimeout(() => resolve(reply), 600));
+    return new Promise(resolve => setTimeout(() => resolve({ reply, speech: '' }), 600));
   }
 
   async function requestReply() {
@@ -1050,9 +1080,9 @@ const MOCK = {
     busy = true;
     clearRetryButtons();
     render();
-    let reply;
+    let reply, speech;
     try {
-      reply = CHAT_ENDPOINT ? await fetchReply() : await mockReply();
+      ({ reply, speech } = CHAT_ENDPOINT ? await fetchReply() : await mockReply());
     } catch (err) {
       busy = false;
       addNote((err && err.message) || t('network_error'), true);
@@ -1063,6 +1093,7 @@ const MOCK = {
     busy = false;
     history.push({ role: 'assistant', content: reply });
     const entry = addLine('teacher', reply);
+    entry.speech = speech;
 
     // No room for another student message: finish kindly.
     if (history.length + 1 > MAX_MESSAGES) {
@@ -1071,7 +1102,7 @@ const MOCK = {
       addLine('teacher', END_LINE);
       render();
       pendingEntry = null;
-      speakEntry({ text: `${reply} ${END_LINE}`, audio: null });
+      speakEntry({ text: `${reply} ${END_LINE}`, speech: speech && `${speech} ${END_LINE}`, audio: null });
       return;
     }
     render();

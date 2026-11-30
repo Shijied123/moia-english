@@ -475,18 +475,6 @@ textarea.side-input { resize: vertical; min-height: 64px; }
   border-radius: 999px;
   padding: 4px 12px;
 }
-.ai-chip {
-  position: absolute;
-  bottom: 12px;
-  inset-inline-start: 12px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 3px 12px;
-}
 .hear-first {
   position: absolute;
   bottom: 52px;
@@ -559,7 +547,7 @@ textarea.side-input { resize: vertical; min-height: 64px; }
 }
 
 /* Video teacher (Simli). The video fills the stage; the drawing stays on top of it until she appears.
-   isolation keeps these layers inside the stage, under the AI teacher chip and the buttons. */
+   isolation keeps these layers inside the stage, under the buttons. */
 .stage { position: relative; isolation: isolate; }
 .stage > svg { position: relative; z-index: 1; }
 .teacher-video {
@@ -574,7 +562,7 @@ textarea.side-input { resize: vertical; min-height: 64px; }
 .stage.video-on > svg { visibility: hidden; }
 
 /* Video mode: a 4:3 frame that keeps her whole head in view, her photo until the video starts,
-   and the button below her face. The AI teacher chip moves up so the two never overlap. */
+   and the button below her face. */
 .stage-wrap.video-mode,
 .transcript-hidden .stage-wrap.video-mode { width: min(100%, max(360px, calc((100vh - 360px) * 4 / 3))); }
 .video-mode .stage,
@@ -592,7 +580,6 @@ textarea.side-input { resize: vertical; min-height: 64px; }
 .teacher-video, .teacher-still { object-position: 50% 18%; }
 .still-on .stage > svg { visibility: hidden; }
 .video-mode .stage-start { top: auto; bottom: 16px; transform: translateX(-50%); }
-.video-mode .ai-chip { top: 12px; bottom: auto; }
 @media (max-width: 800px) {
   .stage-wrap.video-mode,
   .transcript-hidden .stage-wrap.video-mode { width: 100%; }
