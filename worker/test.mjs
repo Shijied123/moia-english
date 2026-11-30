@@ -334,6 +334,9 @@ test('/simli-token asks Simli for a 10-minute token and never returns the key', 
     const sent = JSON.parse(seen[0].body);
     assert.equal(sent.faceId, 'face-1');
     assert.equal(sent.maxSessionLength, 600);
+    assert.ok(!('background_id' in sent));
+    await worker.fetch(req('/simli-token', { body: {} }), { ...env, SIMLI_BACKGROUND_ID: 'bg-1' });
+    assert.equal(JSON.parse(seen[1].body).background_id, 'bg-1');
   });
 });
 

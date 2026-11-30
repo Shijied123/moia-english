@@ -23,8 +23,10 @@ The ElevenLabs key can only do Text to Speech and has a 25,000-credit cap.
 
 ## Settings (not secret) in wrangler.toml
 - `ELEVENLABS_VOICE_ID`: the voice. Copy a voice's ID from ElevenLabs → My Voices.
+- `TTS_STABILITY`: 0 to 1. Lower = a more varied, expressive voice.
+- `SIMLI_BACKGROUND_ID`: the photo behind her, uploaded to the Simli account ("Casual Meeting Room" by Dan Gold, CC0, cropped and softened). If you change it, retake `assets/teacher-lounge.jpg` so the start photo matches.
 - `SIMLI_FACE_ID`: the face. Preset IDs are at https://docs.simli.com/api-reference/preset-faces
 
 ## Deploy and test
     npx wrangler deploy     # put the server online
-    node test.mjs           # 23 tests; every paid service is faked, so nothing is charged
+    node test.mjs           # 25 tests; every paid service is faked, so nothing is charged

@@ -10,6 +10,7 @@ binding = "AI"
 [vars]
 TTS_STABILITY = "0.3" # 0 to 1; lower = more varied, expressive voice
 SIMLI_FACE_ID = "14c60d62-6ebf-424d-b626-1f4f91c33b04" # Simli preset "Anna"
+SIMLI_BACKGROUND_ID = "c1162128-a809-46e7-94e8-da49a1647833" # lounge photo in the Simli account ("Casual Meeting Room" by Dan Gold, CC0)
 ELEVENLABS_VOICE_ID = "klHXweKCxxmBYweAPtk4" # "Malia - Natural American" (young, friendly, conversational)
 
 # Per-visitor limits (per IP address). Period must be 10 or 60 seconds.

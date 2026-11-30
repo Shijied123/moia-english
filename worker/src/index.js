@@ -9,7 +9,7 @@
 //
 // Secrets (set with `npx wrangler secret put NAME`, never in code):
 //   ANTHROPIC_API_KEY, ELEVENLABS_API_KEY, SIMLI_API_KEY
-// Plain settings live in wrangler.toml [vars]: ELEVENLABS_VOICE_ID, SIMLI_FACE_ID.
+// Plain settings live in wrangler.toml [vars]: ELEVENLABS_VOICE_ID, TTS_STABILITY, SIMLI_FACE_ID, SIMLI_BACKGROUND_ID.
 
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -436,6 +436,8 @@ async function handleSimliToken(env, origin) {
         handleSilence: true,
         maxSessionLength: SIMLI_MAX_SESSION_SECONDS,
         maxIdleTime: SIMLI_MAX_IDLE_SECONDS,
+        // A real photo behind her, uploaded to the Simli account. Unset = the face's own background.
+        ...(env.SIMLI_BACKGROUND_ID ? { background_id: env.SIMLI_BACKGROUND_ID } : {}),
       }),
     });
   } catch (err) {
@@ -447,6 +449,7 @@ async function handleSimliToken(env, origin) {
     console.error(`Simli error ${res.status}: ${JSON.stringify(data).slice(0, 300)}`);
     return json(503, { error: 'The video teacher is resting. Please try again later.' }, origin);
   }
+  if (Array.isArray(data.warnings) && data.warnings.length) console.error('Simli warnings:', JSON.stringify(data.warnings).slice(0, 300));
   return json(200, { session_token: data.session_token }, origin);
 }
 
