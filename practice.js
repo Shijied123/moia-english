@@ -6,9 +6,17 @@ const PROFILE_KEY = 'practice-english-profile';
 const CLASS_KEY = 'practice-english-class';
 
 // Class codes. Replace this with the real list (or a server lookup) once MOIA gives you codes.
-// TEST123 is a made-up example so the page can be tried.
+// DEMO123 is made up so the page can be tried: the place, class, dates and teacher are not real.
 const CLASSES = {
-  TEST123: { location: 'Example Library, Queens', teacher: 'Example Teacher' },
+  DEMO123: {
+    place: 'Rosewood Public Library: Garden Branch',
+    address: '1200 Rosewood Ave, New York, NY 10000',
+    name: 'Everyday English Conversation Class',
+    starts: '01/11/2027',
+    ends: '03/08/2027',
+    time: '6:00pm - 8:00pm',
+    teacher: 'Ms. Calloway',
+  },
 };
 
 function read(key) {
@@ -38,34 +46,30 @@ function write(key, value) {
   const error = document.getElementById('code-error');
   const card = document.getElementById('class-card');
 
-  function show(saved) {
-    form.hidden = !!saved;
-    card.hidden = !saved;
-    if (saved) {
-      document.getElementById('class-location').textContent = saved.location;
-      document.getElementById('class-teacher').textContent = saved.teacher;
+  // The code box stays; the class details appear right under it.
+  function show(code) {
+    const found = Object.prototype.hasOwnProperty.call(CLASSES, code) ? CLASSES[code] : null;
+    card.hidden = !found;
+    if (found) {
+      for (const field of ['place', 'address', 'name', 'starts', 'ends', 'time', 'teacher']) {
+        document.getElementById(`class-${field}`).textContent = found[field];
+      }
     }
+    return !!found;
   }
 
   form.addEventListener('submit', e => {
     e.preventDefault();
     const code = input.value.trim().toUpperCase();
-    const found = CLASSES[code];
-    error.hidden = !!found || !code;
-    if (!found) { input.focus(); return; }
-    const saved = { code, ...found };
-    write(CLASS_KEY, saved);
-    show(saved);
+    const ok = show(code);
+    error.hidden = ok || !code;
+    write(CLASS_KEY, ok ? { code } : null);
+    if (!ok) input.focus();
   });
 
-  document.getElementById('class-change').addEventListener('click', () => {
-    write(CLASS_KEY, null);
-    input.value = '';
-    show(null);
-    input.focus();
-  });
-
-  show(read(CLASS_KEY));
+  // Coming back to this page in the same tab: show the class again.
+  const saved = read(CLASS_KEY);
+  if (saved && typeof saved.code === 'string' && show(saved.code)) input.value = saved.code;
 })();
 
 // ---- Translate box ----

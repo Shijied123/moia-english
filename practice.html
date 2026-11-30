@@ -26,10 +26,14 @@
         <button class="small-btn" type="submit" data-i18n="add_code">Add</button>
       </form>
       <p class="side-error" id="code-error" data-i18n="code_not_found" hidden>We can't find that code. Please ask your teacher.</p>
-      <div class="class-card" id="class-card" hidden>
-        <div class="class-row"><span class="side-label" data-i18n="class_location">Location</span><span id="class-location"></span></div>
-        <div class="class-row"><span class="side-label" data-i18n="class_teacher">Teacher</span><span id="class-teacher"></span></div>
-        <button class="link-btn" id="class-change" type="button" data-i18n="change">Change</button>
+      <div class="class-card" id="class-card" aria-live="polite" hidden>
+        <strong id="class-place" lang="en" dir="ltr"></strong>
+        <span id="class-address" lang="en" dir="ltr"></span>
+        <span id="class-name" lang="en" dir="ltr"></span>
+        <p class="class-row"><span class="side-label" data-i18n="class_starts">Starts:</span> <bdi id="class-starts" dir="ltr"></bdi></p>
+        <p class="class-row"><span class="side-label" data-i18n="class_ends">Ends:</span> <bdi id="class-ends" dir="ltr"></bdi></p>
+        <p class="class-row"><span class="side-label" data-i18n="class_time">Time:</span> <bdi id="class-time" dir="ltr"></bdi></p>
+        <p class="class-row"><span class="side-label" data-i18n="class_teacher">Teacher:</span> <bdi id="class-teacher" lang="en" dir="ltr"></bdi></p>
       </div>
     </section>
 
