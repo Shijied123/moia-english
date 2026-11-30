@@ -1,7 +1,7 @@
 // Run with: node worker/test.mjs   (or `node test.mjs` from this folder)
 // Uses a fake AI binding, so no Cloudflare account is needed.
 import assert from 'node:assert/strict';
-import worker, { TOPICS, systemPrompt, cleanReply } from './src/index.js';
+import worker, { raiseVolume, TOPICS, systemPrompt, cleanReply } from './src/index.js';
 
 const GOOD = 'https://shijied123.github.io';
 
@@ -245,7 +245,7 @@ test('Claude refusal gives a gentle redirect, not an error', async () => {
 
 test('/speak sends text to ElevenLabs as 16 kHz PCM and returns the audio', async () => {
   const env = { ...fakeEnv(), ELEVENLABS_API_KEY: 'el-test', ELEVENLABS_VOICE_ID: 'voice123' };
-  const pcm = new Uint8Array([1, 0, 2, 0, 3, 0]);
+  const pcm = new Uint8Array([0, 0, 0, 0]);
   await withFetch(() => new Response(pcm, { status: 200 }), async (seen) => {
     const res = await worker.fetch(req('/speak', { body: { text: 'Hello there.' } }), env);
     assert.equal(res.status, 200);
@@ -255,8 +255,32 @@ test('/speak sends text to ElevenLabs as 16 kHz PCM and returns the audio', asyn
     assert.equal(seen[0].headers.get('xi-api-key'), 'el-test');
     const sent = JSON.parse(seen[0].body);
     assert.equal(sent.text, 'Hello there.');
-    assert.equal(sent.model_id, 'eleven_flash_v2_5');
+    assert.equal(sent.model_id, 'eleven_v4_turbo');
+    assert.ok(!('speed' in sent.voice_settings), 'v4 has no speed setting');
+    assert.equal(seen.length, 1);
   });
+});
+
+test('/speak uses the backup voice model once if the first one fails', async () => {
+  const env = { ...fakeEnv(), ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'v' };
+  await withFetch((c) => JSON.parse(c.body).model_id === 'eleven_v4_turbo'
+    ? new Response('no', { status: 400 }) : new Response(new Uint8Array([0, 0])), async (seen) => {
+    const res = await worker.fetch(req('/speak', { body: { text: 'Hi.' } }), env);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('X-Voice-Model'), 'eleven_flash_v2_5');
+    assert.equal(seen.length, 2);
+  });
+});
+
+test('raiseVolume: louder, no clipping, gain capped, sign kept, odd byte and silence safe', () => {
+  const run = (v) => Array.from(new Int16Array(raiseVolume(new Int16Array(v).buffer)));
+  assert.deepEqual(run([2750, -2750, 1375]), [27500, -27500, 13750]);
+  assert.deepEqual(run([10, -10]), [100, -100]);
+  assert.deepEqual(run([0, 0]), [0, 0]);
+  assert.deepEqual(run([-32768, 32767]).every((x) => Math.abs(x) <= 27500), true);
+  const odd = new Uint8Array([0xe8, 0x03, 0x07]).buffer; // 1000, then a stray byte
+  assert.equal(new DataView(raiseVolume(odd)).getInt16(0, true), 10000);
+  assert.equal(new Uint8Array(odd)[2], 7);
 });
 
 test('/speak checks setup, empty text and length; ElevenLabs errors -> 503', async () => {

@@ -6,7 +6,7 @@ Live: https://moia-english-teacher.togud61.workers.dev
 
 ## What it does
 - `POST /chat` gives the teacher's next line. It uses **Claude Haiku 5.5** when `ANTHROPIC_API_KEY` is set. If there's no key, or Claude fails, it uses the free Workers AI model (Gemma 4, thinking off).
-- `POST /speak` turns a line into speech with **ElevenLabs**: the "Olesia" voice, `eleven_flash_v2_5`, raw PCM 16 kHz mono.
+- `POST /speak` turns a line into speech with **ElevenLabs**: the "Malia" voice, `eleven_v4_turbo` (backup: `eleven_flash_v2_5`), raw PCM 16 kHz mono. The volume is raised because the raw audio is very quiet.
 - `POST /simli-token` gives the browser a 5-minute pass for the **Simli** realistic face ("Anna"). Sessions last at most 10 minutes and end after 2 idle minutes.
 - `GET /config` tells the page which of these are switched on.
 - Only the site's own addresses may call it (`ALLOWED_ORIGINS` in `src/index.js`), and each visitor is limited per minute (`[[ratelimits]]` in `wrangler.toml`).
@@ -27,4 +27,4 @@ The ElevenLabs key can only do Text to Speech and has a 25,000-credit cap.
 
 ## Deploy and test
     npx wrangler deploy     # put the server online
-    node test.mjs           # 21 tests; every paid service is faked, so nothing is charged
+    node test.mjs           # 23 tests; every paid service is faked, so nothing is charged

@@ -23,7 +23,8 @@ const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const MAX_TOKENS = 150;
 
 // ElevenLabs text-to-speech.
-const TTS_MODEL = 'eleven_flash_v2_5'; // low-latency model, $0.04 per 1K characters (Nov 2026)
+const TTS_MODEL = 'eleven_v4_turbo';           // expressive real-time model, $0.04 per 1K characters (Nov 2026)
+const TTS_BACKUP_MODEL = 'eleven_flash_v2_5';  // same price, flatter delivery: only if the first one fails
 const TTS_FORMAT = 'pcm_16000';        // what Simli needs: PCM16, 16 kHz, mono
 
 // Simli realistic face session.
@@ -327,6 +328,34 @@ async function handleChat(request, env, origin) {
   return json(200, { reply }, origin);
 }
 
+function askElevenLabs(env, text, model) {
+  const voice_settings = { stability: 0.5, similarity_boost: 0.75 };
+  // Eleven v4 has no speed setting; the older models do.
+  if (!model.startsWith('eleven_v4')) voice_settings.speed = 0.9;
+  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID)}?output_format=${TTS_FORMAT}`;
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/pcm' },
+    body: JSON.stringify({ text, model_id: model, voice_settings }),
+  });
+}
+
+// ElevenLabs' raw audio can be very quiet. Raise each line so its loudest moment is just under
+// full volume (never distorted), up to 20 dB. Quieter-than-that audio is left near silent.
+function raiseVolume(buf) {
+  const samples = new DataView(buf);
+  const bytes = buf.byteLength - (buf.byteLength % 2);
+  let peak = 0;
+  for (let i = 0; i < bytes; i += 2) {
+    const v = Math.abs(samples.getInt16(i, true));
+    if (v > peak) peak = v;
+  }
+  if (!peak) return buf;
+  const gain = Math.min(27500 / peak, 10); // 27500 is about -1.5 dBFS
+  for (let i = 0; i < bytes; i += 2) samples.setInt16(i, Math.round(samples.getInt16(i, true) * gain), true);
+  return buf;
+}
+
 // Text -> realistic voice as raw PCM (16-bit, 16 kHz, mono) for the Simli face.
 async function handleSpeak(request, env, origin) {
   if (!env.ELEVENLABS_API_KEY || !env.ELEVENLABS_VOICE_ID) {
@@ -338,18 +367,15 @@ async function handleSpeak(request, env, origin) {
   if (!text) return json(400, { error: 'Nothing to say.' }, origin);
   if (text.length > MAX_SPEAK_CHARS) return json(400, { error: `Text must be ${MAX_SPEAK_CHARS} characters or less.` }, origin);
 
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(env.ELEVENLABS_VOICE_ID)}?output_format=${TTS_FORMAT}`;
   let res;
+  let model = env.TTS_MODEL || TTS_MODEL;
   try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json', Accept: 'audio/pcm' },
-      body: JSON.stringify({
-        text,
-        model_id: TTS_MODEL,
-        voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: 0.9 },
-      }),
-    });
+    res = await askElevenLabs(env, text, model);
+    if (!res.ok && model !== TTS_BACKUP_MODEL) {
+      console.error(`ElevenLabs ${model} error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      model = TTS_BACKUP_MODEL;
+      res = await askElevenLabs(env, text, model);
+    }
   } catch (err) {
     console.error('ElevenLabs network error:', err && err.message ? err.message : err);
     return json(503, { error: 'The voice is resting. Please try again later.' }, origin);
@@ -358,10 +384,10 @@ async function handleSpeak(request, env, origin) {
     console.error(`ElevenLabs error ${res.status}: ${(await res.text()).slice(0, 300)}`);
     return json(503, { error: 'The voice is resting. Please try again later.' }, origin);
   }
-  const audio = await res.arrayBuffer();
+  const audio = raiseVolume(await res.arrayBuffer());
   return new Response(audio, {
     status: 200,
-    headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', ...corsHeaders(origin) },
+    headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Voice-Model': model, ...corsHeaders(origin) },
   });
 }
 
@@ -439,4 +465,4 @@ export default {
 };
 
 // Exported for tests.
-export { TOPICS, MODEL, CLAUDE_MODEL, HISTORY_SENT, systemPrompt, cleanReply };
+export { raiseVolume, TOPICS, MODEL, CLAUDE_MODEL, HISTORY_SENT, systemPrompt, cleanReply };
