@@ -615,3 +615,88 @@ textarea.side-input { resize: vertical; min-height: 64px; }
 .stage-start:focus-visible { outline: 3px solid rgba(31, 95, 209, 0.4); outline-offset: 3px; }
 .stage-start:disabled { cursor: progress; background: var(--primary-hover); }
 .stage-start svg { width: 22px; height: 22px; flex: none; }
+
+/* Full screen: she fills the window, controls over the bottom. The room photo continues the video's
+   background on both sides; the video's edges fade into it. */
+.full-btn {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.full-btn:hover { background: #fff; }
+.full-btn:focus-visible { outline: 3px solid rgba(31, 95, 209, 0.4); outline-offset: 2px; }
+.full-btn svg { width: 18px; height: 18px; flex: none; }
+.full-btn .shrink, .full .full-btn .grow { display: none; }
+.full .full-btn .shrink { display: inline; }
+
+html.full-page { overflow: hidden; }
+.convo-main.full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: #8d8f96;
+}
+.full .convo-top, .full .convo-title { display: none; }
+.full .stage-wrap, .full .stage-wrap.video-mode { position: absolute; inset: 0; width: 100%; max-width: none; }
+.full .stage, .full .video-mode .stage {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+.full .video-mode .stage { background: #8d8f96 url("assets/lounge-wide.jpg") center / cover no-repeat; }
+.full .video-mode .teacher-video, .full .video-mode .teacher-still {
+  inset: 0 auto auto 50%;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+.full .controls {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  width: 100%;
+  padding: 48px 16px max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgba(20, 24, 33, 0.5) 60%);
+  pointer-events: none;
+}
+.full .controls > * { pointer-events: auto; }
+.full .type-form { width: min(100%, 560px); }
+.full .mic-status, .full .mic-status.warn { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.full .stage-start, .full .video-mode .stage-start { bottom: 212px; top: auto; transform: translateX(-50%); z-index: 3; }
+.full .hear-first { bottom: 212px; z-index: 3; }
+/* Phones on their side: one short row of controls so her face stays clear. */
+@media (max-height: 520px) {
+  .full .controls { flex-direction: row; justify-content: center; padding: 24px 16px 10px; }
+  .full .mic { width: 52px; height: 52px; flex: none; }
+  .full .mic svg { width: 24px; height: 24px; }
+  .full .mic-status { flex: none; min-height: 0; max-width: 34%; }
+  .full .type-form { width: auto; flex: 1; max-width: 420px; margin: 0; }
+  .full .stage-start, .full .video-mode .stage-start, .full .hear-first { bottom: 92px; }
+}

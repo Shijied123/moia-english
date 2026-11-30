@@ -111,6 +111,9 @@ const MOCK = {
   const stageBtn = document.getElementById('stage-start');
   const stageLabel = document.getElementById('stage-start-label');
   const backLink = document.querySelector('.convo-top .pill.back');
+  const mainEl = document.getElementById('convo-main');
+  const fullBtn = document.getElementById('full-btn');
+  const fullLabel = document.getElementById('full-label');
 
   const noop = () => {};
   const avatar = window.createAvatar
@@ -194,6 +197,7 @@ const MOCK = {
     hideBtn.setAttribute('aria-label', transcriptHidden ? t('show_transcript') : t('hide_transcript'));
     hideBtn.setAttribute('aria-expanded', String(!transcriptHidden));
     input.setAttribute('aria-label', t('type_answer'));
+    labelFull();
     renderStage();
   }
 
@@ -271,6 +275,7 @@ const MOCK = {
 
   // System notes (errors) are not spoken and not part of the chat history.
   function addNote(text, canRetry) {
+    if (canRetry) setFull(false); // the Try again button is in the transcript
     const li = document.createElement('li');
     li.className = 'line note';
     const p = document.createElement('p');
@@ -901,6 +906,44 @@ const MOCK = {
   }
 
   stageBtn.addEventListener('click', startVideo);
+
+  // ---- Full screen ----
+  // The teacher fills the window, with the mic and text box over the bottom. Uses the browser's real
+  // full screen when it has one (iPhones don't), and otherwise fills the page.
+  let full = false;
+
+  function setFull(on) {
+    if (on === full) return;
+    full = on;
+    mainEl.classList.toggle('full', on);
+    document.documentElement.classList.toggle('full-page', on);
+    panel.inert = on; // hidden behind her: keep the keyboard out of it
+    labelFull();
+    const inFull = document.fullscreenElement || document.webkitFullscreenElement;
+    try {
+      let p = null;
+      if (on && !inFull) {
+        const ask = mainEl.requestFullscreen || mainEl.webkitRequestFullscreen;
+        if (ask) p = ask.call(mainEl);
+      } else if (!on && inFull) {
+        const leave = document.exitFullscreen || document.webkitExitFullscreen;
+        if (leave) p = leave.call(document);
+      }
+      if (p && p.catch) p.catch(noop); // refused: the page-filling version is already showing
+    } catch { /* same */ }
+  }
+
+  function labelFull() {
+    fullLabel.textContent = t(full ? 'exit_full_screen' : 'full_screen');
+    fullBtn.setAttribute('aria-pressed', String(full));
+  }
+
+  fullBtn.addEventListener('click', () => setFull(!full));
+  // Escape (or the browser's own way out) leaves real full screen without telling the button.
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(type => document.addEventListener(type, () => {
+    if (!(document.fullscreenElement || document.webkitFullscreenElement)) setFull(false);
+  }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && full) setFull(false); });
 
   // A new teacher line. In video mode the opening line waits for the student to tap Start.
   function deliver(entry, opening) {
