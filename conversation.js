@@ -103,6 +103,8 @@ const MOCK = {
   const input = document.getElementById('type-input');
   const sendBtn = document.getElementById('send-btn');
   const stage = document.getElementById('stage');
+  const stageWrap = document.getElementById('stage-wrap');
+  const stillEl = document.getElementById('teacher-still');
   const videoEl = document.getElementById('teacher-video');
   const audioEl = document.getElementById('teacher-audio');
   const stageBtn = document.getElementById('stage-start');
@@ -123,6 +125,7 @@ const MOCK = {
 
   // ---- Which teacher: 'loading' until /config answers, then 'video' | 'voice' | 'browser' ----
   let mode = API_BASE ? 'loading' : 'browser';
+  let stillFailed = false;
   // The video session. state: 'off' (not video mode) | 'idle' (before Start) | 'connecting' | 'live' | 'ended'
   const sim = {
     state: 'off',
@@ -205,7 +208,16 @@ const MOCK = {
     // The video stays in the layout while connecting (under the drawing) so its first frame can arrive.
     videoEl.hidden = !isVideo;
     stage.classList.toggle('video-on', live);
+    // A photo of the video teacher covers the drawing until she appears. The drawing is only
+    // for voice or browser mode (it can move its mouth; a photo can't), or if the photo won't load.
+    const videoFrame = isVideo || mode === 'loading';
+    stageWrap.classList.toggle('video-mode', videoFrame);
+    stageWrap.classList.toggle('still-on', videoFrame && !stillFailed);
   }
+
+  // The photo can fail before this script runs, so check for that too.
+  stillEl.addEventListener('error', () => { stillFailed = true; renderStage(); });
+  if (stillEl.complete && !stillEl.naturalWidth) stillFailed = true;
 
   // ---- Transcript ----
   const entries = []; // one per You/Teacher line: { text, trEl, cache, failed, pending }

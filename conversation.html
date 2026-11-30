@@ -42,11 +42,12 @@
 
     <h1 class="convo-title"><span class="en" lang="en" id="topic-name">Talking About School</span><span class="tr" id="topic-hint" data-i18n-hint="topic_school"></span></h1>
 
-    <div class="stage-wrap">
+    <div class="stage-wrap video-mode still-on" id="stage-wrap">
       <!-- The illustrated teacher (avatar.js) is added inside #stage. In video mode the realistic
            teacher (Simli) plays in the <video>, and her voice plays through the <audio>. -->
       <div class="stage" id="stage">
         <video class="teacher-video" id="teacher-video" playsinline autoplay muted hidden></video>
+        <img class="teacher-still" id="teacher-still" src="assets/teacher.jpg" alt="" width="768" height="768">
       </div>
       <audio id="teacher-audio" autoplay hidden></audio>
       <p class="demo-note" id="demo-note" data-i18n="demo_mode" hidden>Demo mode — not connected to AI yet</p>
