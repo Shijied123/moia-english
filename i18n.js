@@ -649,6 +649,7 @@ const CONVO_MEDIA_KEYS = [
   'start_conversation', 'connecting', 'continue_video',
   'video_ended', 'video_failed', 'voice_failed',
   'full_screen', 'exit_full_screen',
+  'your_turn', 'mic_paused', 'pause_mic', 'turn_on_mic', 'press_start',
 ];
 
 const CONVO_MEDIA_STRINGS = {
@@ -658,6 +659,7 @@ const CONVO_MEDIA_STRINGS = {
     "The video teacher can't connect right now. You will hear her voice instead.",
     "The teacher's voice isn't working right now. You may hear a simpler voice instead.",
     'Full screen', 'Exit full screen',
+    "Your turn. Take your time.", "Microphone paused. Tap the mic to talk.", "Pause the microphone", "Turn on the microphone", "Tap Start conversation to begin.",
   ],
   es: [
     'Empezar la conversación', 'Conectando…', 'Continuar',
@@ -665,6 +667,7 @@ const CONVO_MEDIA_STRINGS = {
     'La maestra en video no puede conectarse ahora. Vas a escuchar su voz.',
     'La voz de la maestra no funciona ahora. Puede que escuches una voz más sencilla.',
     'Pantalla completa', 'Salir de pantalla completa',
+    "Te toca. Tómate tu tiempo.", "Micrófono en pausa. Toca el micrófono para hablar.", "Pausar el micrófono", "Activar el micrófono", "Toca «Empezar la conversación» para comenzar.",
   ],
   'zh-Hans': [
     '开始对话', '正在连接…', '继续',
@@ -672,6 +675,7 @@ const CONVO_MEDIA_STRINGS = {
     '视频老师现在无法连接。你会听到她的声音。',
     '老师的声音现在无法使用。你可能会听到一个比较简单的声音。',
     '全屏', '退出全屏',
+    "轮到你了。慢慢来。", "麦克风已暂停。点麦克风开始说话。", "暂停麦克风", "打开麦克风", "点“开始对话”开始。",
   ],
   'zh-Hant': [
     '開始對話', '正在連線…', '繼續',
@@ -679,6 +683,7 @@ const CONVO_MEDIA_STRINGS = {
     '視訊老師現在無法連線。你會聽到她的聲音。',
     '老師的聲音現在無法使用。你可能會聽到一個比較簡單的聲音。',
     '全螢幕', '退出全螢幕',
+    "輪到你了。慢慢來。", "麥克風已暫停。點麥克風開始說話。", "暫停麥克風", "開啟麥克風", "點「開始對話」開始。",
   ],
   ru: [
     'Начать разговор', 'Подключение…', 'Продолжить',
@@ -686,6 +691,7 @@ const CONVO_MEDIA_STRINGS = {
     'Видео с учителем сейчас не подключается. Вы услышите её голос.',
     'Голос учителя сейчас не работает. Вы можете услышать более простой голос.',
     'На весь экран', 'Выйти из полного экрана',
+    "Ваша очередь. Не торопитесь.", "Микрофон на паузе. Нажмите на микрофон, чтобы говорить.", "Поставить микрофон на паузу", "Включить микрофон", "Нажмите «Начать разговор», чтобы начать.",
   ],
   bn: [
     'কথোপকথন শুরু করুন', 'সংযোগ হচ্ছে…', 'চালিয়ে যান',
@@ -693,6 +699,7 @@ const CONVO_MEDIA_STRINGS = {
     'ভিডিও শিক্ষক এখন সংযুক্ত হতে পারছেন না। আপনি তাঁর কণ্ঠ শুনবেন।',
     'শিক্ষকের কণ্ঠ এখন কাজ করছে না। আপনি হয়তো একটি সহজ কণ্ঠ শুনবেন।',
     'পূর্ণ স্ক্রিন', 'পূর্ণ স্ক্রিন বন্ধ করুন',
+    "এবার আপনার পালা। সময় নিন।", "মাইক্রোফোন বিরতিতে আছে। কথা বলতে মাইকে চাপুন।", "মাইক্রোফোন বিরতি দিন", "মাইক্রোফোন চালু করুন", "শুরু করতে \"কথোপকথন শুরু করুন\" চাপুন।",
   ],
   ht: [
     'Kòmanse konvèsasyon an', 'N ap konekte…', 'Kontinye',
@@ -700,6 +707,7 @@ const CONVO_MEDIA_STRINGS = {
     'Pwofesè videyo a pa ka konekte kounye a. W ap tande vwa li pito.',
     'Vwa pwofesè a pa mache kounye a. Ou ka tande yon vwa ki pi senp.',
     'Plen ekran', 'Soti nan plen ekran',
+    "Se tou pa w. Pran tan w.", "Mikwo a an poz. Peze mikwo a pou w pale.", "Mete mikwo a an poz", "Limen mikwo a", "Peze \"Kòmanse konvèsasyon an\" pou w kòmanse.",
   ],
   ko: [
     '대화 시작하기', '연결 중…', '계속하기',
@@ -707,6 +715,7 @@ const CONVO_MEDIA_STRINGS = {
     '지금은 영상 선생님과 연결할 수 없어요. 대신 목소리로 들려 드릴게요.',
     '지금은 선생님 목소리가 작동하지 않아요. 더 단순한 목소리로 들릴 수 있어요.',
     '전체 화면', '전체 화면 나가기',
+    "이제 말할 차례예요. 천천히 하세요.", "마이크가 일시 중지되었어요. 말하려면 마이크를 누르세요.", "마이크 일시 중지", "마이크 켜기", "시작하려면 \"대화 시작하기\"를 누르세요.",
   ],
   ar: [
     'ابدأ المحادثة', 'جارٍ الاتصال…', 'متابعة',
@@ -714,6 +723,7 @@ const CONVO_MEDIA_STRINGS = {
     'لا يمكن الاتصال بالمعلّمة بالفيديو الآن. ستسمع صوتها بدلاً من ذلك.',
     'صوت المعلّمة لا يعمل الآن. قد تسمع صوتاً أبسط بدلاً منه.',
     'ملء الشاشة', 'الخروج من ملء الشاشة',
+    "دورك الآن. خذ وقتك.", "الميكروفون متوقف مؤقتًا. اضغط على الميكروفون لتتكلم.", "إيقاف الميكروفون مؤقتًا", "تشغيل الميكروفون", "اضغط \"ابدأ المحادثة\" للبدء.",
   ],
   ur: [
     'گفتگو شروع کریں', 'رابطہ ہو رہا ہے…', 'جاری رکھیں',
@@ -721,6 +731,7 @@ const CONVO_MEDIA_STRINGS = {
     'ویڈیو والے استاد سے ابھی رابطہ نہیں ہو پا رہا۔ آپ ان کی آواز سنیں گے۔',
     'استاد کی آواز ابھی کام نہیں کر رہی۔ آپ کو شاید ایک سادہ آواز سنائی دے۔',
     'پوری اسکرین', 'پوری اسکرین بند کریں',
+    "اب آپ کی باری ہے۔ آرام سے بولیں۔", "مائیکروفون رکا ہوا ہے۔ بات کرنے کے لیے مائیک دبائیں۔", "مائیکروفون روکیں", "مائیکروفون چالو کریں", "شروع کرنے کے لیے \"گفتگو شروع کریں\" دبائیں۔",
   ],
   fr: [
     'Commencer la conversation', 'Connexion…', 'Continuer',
@@ -728,6 +739,7 @@ const CONVO_MEDIA_STRINGS = {
     "La professeure en vidéo ne peut pas se connecter pour l'instant. Vous entendrez sa voix.",
     "La voix de la professeure ne marche pas pour l'instant. Vous entendrez peut-être une voix plus simple.",
     'Plein écran', 'Quitter le plein écran',
+    "À vous. Prenez votre temps.", "Micro en pause. Touchez le micro pour parler.", "Mettre le micro en pause", "Activer le micro", "Touchez « Commencer la conversation » pour commencer.",
   ],
   pl: [
     'Zacznij rozmowę', 'Łączenie…', 'Kontynuuj',
@@ -735,6 +747,7 @@ const CONVO_MEDIA_STRINGS = {
     'Nie można teraz połączyć się z nauczycielką wideo. Usłyszysz jej głos.',
     'Głos nauczycielki teraz nie działa. Możesz usłyszeć prostszy głos.',
     'Pełny ekran', 'Zamknij pełny ekran',
+    "Twoja kolej. Nie spiesz się.", "Mikrofon wstrzymany. Dotknij mikrofonu, aby mówić.", "Wstrzymaj mikrofon", "Włącz mikrofon", "Dotknij „Zacznij rozmowę”, aby zacząć.",
   ],
 };
 

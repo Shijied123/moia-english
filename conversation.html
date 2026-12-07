@@ -66,10 +66,10 @@
     </div>
 
     <div class="controls">
-      <button class="mic" id="mic" type="button" aria-label="Tap to talk" aria-pressed="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+      <button class="mic" id="mic" type="button" aria-label="Pause the microphone" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/><path class="mic-slash" d="M3 3l18 18"/></svg>
       </button>
-      <p class="mic-status" id="mic-status" role="status">Tap to talk</p>
+      <p class="mic-status" id="mic-status" role="status"></p>
       <button class="small-btn" id="start-over" type="button" data-i18n="start_over" hidden>Start over</button>
       <form class="type-form" id="type-form" novalidate>
         <input id="type-input" class="side-input" type="text" lang="en" dir="auto" maxlength="600" autocomplete="off" data-i18n-placeholder="type_answer" placeholder="Or type your answer here" aria-label="Or type your answer here">

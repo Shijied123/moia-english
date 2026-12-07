@@ -517,6 +517,10 @@ textarea.side-input { resize: vertical; min-height: 64px; }
 .mic:focus-visible, .hear-first:focus-visible { outline: 3px solid rgba(31, 95, 209, 0.4); outline-offset: 3px; }
 .mic:disabled { opacity: 0.5; box-shadow: none; cursor: default; }
 .mic.listening { background: var(--error); animation: mic-pulse 1.4s ease-out infinite; }
+/* Paused: grey with a line through it. */
+.mic .mic-slash { display: none; }
+.mic.off { background: var(--muted); }
+.mic.off .mic-slash { display: inline; }
 @keyframes mic-pulse {
   from { box-shadow: 0 0 0 0 rgba(180, 35, 24, 0.45); }
   to { box-shadow: 0 0 0 18px rgba(180, 35, 24, 0); }

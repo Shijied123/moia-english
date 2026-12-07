@@ -29,6 +29,10 @@ const TALK_SAFETY_MS = 1500;            // extra time after the audio's length b
 const VIDEO_MAX_MS = 10 * 60 * 1000;    // a Simli session lasts at most 10 minutes
 const VIDEO_IDLE_MS = 2 * 60 * 1000;    // and ends after 2 minutes with no audio
 const VIDEO_END_EARLY_MS = 3000;        // end it ourselves just before Simli does
+// Hands-free talking: the mic opens by itself when it's the student's turn.
+const SILENCE_MS = 3500;        // how long the student can pause (to think) before their turn ends
+const LISTEN_DELAY_MS = 700;    // after she stops talking, wait this long so the mic doesn't hear her
+const MIC_RETRY_LIMIT = 3;      // mic errors in a row before we stop trying and pause the mic
 
 // Also tolerates a pasted URL that already ends in /chat or a slash.
 const API_BASE = CHAT_URL.trim() ? CHAT_URL.trim().replace(/\/+$/, '').replace(/\/chat$/, '') : '';
@@ -152,6 +156,11 @@ const MOCK = {
   let ended = false;         // reached MAX_MESSAGES
   let listening = false;
   let speaking = false;
+  let voicePending = false;  // a teacher line is on its way (her voice is loading)
+  let micOn = true;          // hands-free mic; the student can pause it with the mic button
+  let micErrors = 0;
+  let rec = null;            // the speech recognizer while the mic is open
+  let listenTimer = null;
   let note = null;           // i18n key of a short message for the status line
   let transcriptHidden = false;
 
@@ -170,26 +179,36 @@ const MOCK = {
     document.title = `${hasTranslation ? translated : topic.name} · Practice English`;
   }
 
+  // In video mode nothing can be said or typed until she is on screen (after Start or Continue).
+  function canTalk() {
+    return mode === 'browser' || mode === 'voice' || (mode === 'video' && sim.state === 'live');
+  }
+
   function render() {
+    const open = canTalk();
     mic.hidden = !SR;
-    mic.disabled = busy || ended;
+    mic.disabled = ended || !open;
     mic.classList.toggle('listening', listening);
-    mic.setAttribute('aria-pressed', String(listening));
-    mic.setAttribute('aria-label', listening ? t('stop_listening') : t('tap_to_talk'));
-    sendBtn.disabled = busy || ended;
-    input.disabled = ended;
+    mic.classList.toggle('off', !micOn);
+    mic.setAttribute('aria-pressed', String(micOn));
+    mic.setAttribute('aria-label', micOn ? t('pause_mic') : t('turn_on_mic'));
+    sendBtn.disabled = busy || ended || !open;
+    input.disabled = ended || !open;
     startOver.hidden = !ended;
 
     let text;
     let warn = false;
     if (ended) text = t('great_practice');
+    else if (sim.state === 'connecting' || mode === 'loading') text = t('connecting');
+    else if (mode === 'video' && sim.state === 'idle') text = t('press_start');
+    else if (mode === 'video' && sim.state === 'ended') text = t('continue_video');
     else if (busy) text = t('thinking');
-    else if (listening) text = t('listening');
-    else if (speaking) text = t('teacher_talking');
-    else if (sim.state === 'connecting') text = t('connecting');
+    else if (speaking || voicePending) text = t('teacher_talking');
+    else if (listening) text = t('your_turn');
     else if (note) { text = t(note); warn = note !== 'didnt_hear'; }
-    else if (SR) text = t('tap_to_talk');
-    else { text = t('no_speech_support'); warn = true; }
+    else if (!SR) { text = t('no_speech_support'); warn = true; }
+    else if (!micOn) text = t('mic_paused');
+    else text = t('your_turn');
     status.textContent = text;
     status.classList.toggle('warn', warn);
 
@@ -471,14 +490,21 @@ const MOCK = {
   function setSpeaking(on) {
     if (speaking === on) return;
     speaking = on;
-    if (on) avatar.startTalking();
-    else avatar.stopTalking();
+    if (on) {
+      voicePending = false;
+      stopListening(true); // anything the mic hears now is her own voice
+      avatar.startTalking();
+    } else {
+      avatar.stopTalking();
+      scheduleListen(); // her turn is over: the student's turn
+    }
     render();
   }
 
   // Stops whatever the teacher is saying, in every mode. Also how the student interrupts her.
   function stopSpeaking() {
     speakToken++;
+    voicePending = false;
     if (synth) synth.cancel();
     stopVoiceSource();
     if (sim.talkTimer) {
@@ -496,9 +522,23 @@ const MOCK = {
   // onBlocked: called if the browser won't start speech yet (no tap on the page so far).
   async function speakEntry(entry, onBlocked) {
     stopSpeaking();
+    voicePending = true;
+    const token = speakToken;
+    try {
+      await speakEntryNow(entry, onBlocked, token);
+    } finally {
+      // Whatever happened (playing, blocked, failed), the mic may open once she isn't talking.
+      if (token === speakToken) {
+        voicePending = false;
+        if (!speaking) scheduleListen();
+        render();
+      }
+    }
+  }
+
+  async function speakEntryNow(entry, onBlocked, token) {
     hearFirst.hidden = true;
     if (mode !== 'voice' && mode !== 'video') { speakBrowser(entry.text, onBlocked); return; }
-    const token = speakToken;
     if (!videoLive()) {
       // Web Audio needs a tap on the page first. Don't pay for audio nobody can hear yet.
       const ctx = getAudioCtx();
@@ -675,6 +715,7 @@ const MOCK = {
       hearFirst.hidden = true;
       speakEntry(entry);
     };
+    scheduleListen(); // the student can still answer while the button waits
   }
 
   // ---- Video teacher (Simli) ----
@@ -786,6 +827,7 @@ const MOCK = {
     } else if (history.length === 0 && !busy && !ended) {
       requestReply();
     }
+    scheduleListen(); // Continue with nothing left to say: it's the student's turn
   }
 
   // Simli ends a session after 10 minutes, or 2 minutes with no audio. End it ourselves just before,
@@ -883,6 +925,7 @@ const MOCK = {
     const stopped = client ? stopClient(client) : Promise.resolve();
     if (sim.state === 'connecting' || sim.state === 'live') {
       sim.state = 'ended';
+      stopListening(true); // no talking until Continue
       if (wasTalking) setSpeaking(false);
       if (showNote) addNote(t('video_ended'));
       render();
@@ -903,6 +946,7 @@ const MOCK = {
     } else if (history.length === 0 && !busy && !ended) {
       requestReply();
     }
+    scheduleListen();
   }
 
   stageBtn.addEventListener('click', startVideo);
@@ -980,46 +1024,68 @@ const MOCK = {
     return new Error((data && typeof data.error === 'string' && data.error) || t('network_error'));
   }
 
-  // ---- Speech in ----
-  let rec = null;
+  // ---- Speech in (hands-free) ----
+  // When it's the student's turn the mic opens by itself. Their turn ends after SILENCE_MS of quiet,
+  // so they can stop to think in the middle of a sentence. The mic button pauses and resumes this.
+  function shouldListen() {
+    return !!SR && micOn && canTalk() && !busy && !ended && !speaking && !voicePending && !rec &&
+      document.visibilityState !== 'hidden';
+  }
+
+  function scheduleListen(delay) {
+    clearTimeout(listenTimer);
+    if (!SR || !micOn) return;
+    listenTimer = setTimeout(() => { if (shouldListen()) startListening(); }, delay == null ? LISTEN_DELAY_MS : delay);
+  }
 
   function startListening() {
-    if (!SR || busy || ended || rec) return;
-    stopSpeaking();
-    hearFirst.hidden = true;
+    if (!shouldListen()) return;
+    clearTimeout(listenTimer);
     note = null;
     const r = new SR();
     r.lang = 'en-US';
     r.interimResults = true;
-    r.continuous = false; // stops by itself when the student stops talking
+    r.continuous = true; // we decide when the turn is over, not the browser
     r.maxAlternatives = 1;
     r.discard = false;
-    let finalText = '';
+    r.failed = false;
+    let heard = '';
+    let silence = null;
 
     r.onresult = e => {
+      if (r.discard) return;
+      micErrors = 0;
+      let finalText = '';
       let interim = '';
-      finalText = '';
       for (let i = 0; i < e.results.length; i++) {
         const piece = e.results[i][0].transcript;
         if (e.results[i].isFinal) finalText += piece;
         else interim += piece;
       }
-      if (!r.discard) showInterim(`${finalText} ${interim}`.trim());
+      heard = `${finalText} ${interim}`.replace(/\s+/g, ' ').trim();
+      showInterim(heard);
+      // Every new word restarts the wait, so a pause to think doesn't cut them off.
+      clearTimeout(silence);
+      if (heard) silence = setTimeout(() => { if (rec === r) r.stop(); }, SILENCE_MS);
     };
     r.onerror = e => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') note = 'mic_blocked';
-      else if (e.error === 'audio-capture') note = 'no_mic';
-      else if (e.error === 'no-speech') note = 'didnt_hear';
-      else if (e.error !== 'aborted') note = 'didnt_hear';
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { note = 'mic_blocked'; micOn = false; }
+      else if (e.error === 'audio-capture') { note = 'no_mic'; micOn = false; }
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') r.failed = true;
     };
     r.onend = () => {
+      clearTimeout(silence);
       if (rec === r) rec = null;
       listening = false;
       avatar.setListening(false);
       clearInterim();
-      const text = finalText.trim().slice(0, MAX_CHARS);
-      if (text && !r.discard) sendUser(text);
-      else render();
+      const text = heard.slice(0, MAX_CHARS);
+      if (r.discard) { render(); return; }
+      if (text) { sendUser(text); return; }
+      // Nothing said yet (the browser gives up after some quiet): keep listening.
+      if (r.failed && ++micErrors >= MIC_RETRY_LIMIT) { micOn = false; note = 'didnt_hear'; micErrors = 0; }
+      render();
+      scheduleListen(r.failed ? 1500 : 250);
     };
 
     try {
@@ -1035,8 +1101,10 @@ const MOCK = {
     render();
   }
 
-  // discard = true drops whatever was heard (used when the student types or taps something else).
+  // discard = true drops whatever was heard (she started talking, the student typed, or the page closed).
+  // Otherwise what was heard so far is sent.
   function stopListening(discard) {
+    clearTimeout(listenTimer);
     if (!rec) return;
     const r = rec;
     if (discard) {
@@ -1048,14 +1116,25 @@ const MOCK = {
     }
   }
 
+  // The mic button pauses or resumes hands-free listening. Pausing mid-sentence sends what was said.
   mic.addEventListener('click', () => {
-    if (rec) stopListening(false);
-    else startListening();
+    micOn = !micOn;
+    note = null;
+    micErrors = 0;
+    if (micOn) scheduleListen(0);
+    else stopListening(false);
+    render();
+  });
+
+  // Don't keep the mic open in a tab nobody is looking at.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') stopListening(true);
+    else scheduleListen();
   });
 
   // ---- Chat ----
   function sendUser(text) {
-    if (busy || ended || !text) return;
+    if (busy || ended || !text || !canTalk()) return;
     stopListening(true);
     stopSpeaking();
     hearFirst.hidden = true;
@@ -1069,7 +1148,7 @@ const MOCK = {
     e.preventDefault();
     const text = input.value.trim().slice(0, MAX_CHARS);
     if (!text) { input.focus(); return; }
-    if (busy || ended) return;
+    if (busy || ended || !canTalk()) return;
     input.value = '';
     sendUser(text);
   });
@@ -1130,6 +1209,7 @@ const MOCK = {
       busy = false;
       addNote((err && err.message) || t('network_error'), true);
       render();
+      scheduleListen();
       return;
     }
     await modeReady; // which voice to use (and whether "Hear again" can work)
