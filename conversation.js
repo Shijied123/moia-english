@@ -760,10 +760,26 @@ const MOCK = {
     return data.session_token;
   }
 
+  // Ask for the microphone once, while the student is clicking. The stream is closed right away;
+  // the speech recognizer opens its own when it's their turn.
+  let micAsked = false;
+  function askForMic() {
+    if (micAsked || !SR || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    micAsked = true;
+    navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(stream => stream.getTracks().forEach(track => track.stop()))
+      .catch(err => {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) { note = 'mic_blocked'; micOn = false; }
+        else if (err && err.name === 'NotFoundError') { note = 'no_mic'; micOn = false; }
+        render();
+      });
+  }
+
   // Start and Continue both come here: a new token and a new session. History is kept.
   async function startVideo() {
     if (mode !== 'video' || (sim.state !== 'idle' && sim.state !== 'ended')) return;
     unlockAudio(); // inside the tap, so the voice-only fallback can play too
+    askForMic();   // also inside the tap, so Chrome asks for the microphone now, not mid-conversation
     const attempt = ++sim.attempt;
     sim.state = 'connecting';
     render();
